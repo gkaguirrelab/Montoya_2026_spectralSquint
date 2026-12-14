@@ -1,0 +1,68 @@
+[
+    {
+        "flavor": "",
+        "hook": "",
+        "importance": "",
+        "localHookTemplate": "config/Montoya_2026_spectralSquintLocalHookTemplate.m",
+        "printLocalHookOutput": "1",
+        "name": "Montoya_2026_spectralSquint",
+        "pathPlacement": "append",
+        "subfolder": "code",
+        "toolboxRoot": "",
+        "type": "git",
+        "update": "",
+        "url": ""
+    },
+    {
+        "flavor": "",
+        "hook": "",
+        "importance": "",
+        "localHookTemplate": "",
+        "name": "combiLEDToolbox",
+        "pathPlacement": "append",
+        "subfolder": "",
+        "toolboxRoot": "",
+        "type": "include",
+        "update": "",
+        "url": ""
+    },
+    {
+        "flavor": "",
+        "hook": "",
+        "importance": "",
+        "localHookTemplate": "config/combiAirToolboxLocalHookTemplate.m",
+        "name": "combiAirToolbox",
+        "pathPlacement": "append",
+        "subfolder": "",
+        "toolboxRoot": "",
+        "type": "git",
+        "update": "",
+        "url": "https:\/\/github.com\/gkaguirrelab\/combiAirToolbox.git"
+    },
+    {
+        "flavor": "",
+        "hook": "",
+        "importance": "",
+        "localHookTemplate": "",
+        "name": "mQUESTPlus",
+        "pathPlacement": "append",
+        "subfolder": "",
+        "toolboxRoot": "",
+        "type": "include",
+        "update": "",
+        "url": ""
+    },
+    {
+        "flavor": "",
+        "hook": "",
+        "importance": "",
+        "localHookTemplate": "",
+        "name": "mgl",
+        "pathPlacement": "append",
+        "subfolder": "",
+        "toolboxRoot": "",
+	"type": "git",
+        "update": "",
+        "url": "https:\/\/github.com\/justingardner\/mgl"
+    }    
+]
