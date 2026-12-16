@@ -1,4 +1,3 @@
-clear
 rng(0); % same seed so the numbers come out the same every time
 % Define the list of subjects.
 subjects = {'BLNK_1001','BLNK_1002','BLNK_1005','BLNK_1006','BLNK_1008',...
@@ -22,16 +21,27 @@ dropboxBaseDir = getpref('combiExperiments','dropboxBaseDir');
 projectName = 'PuffLight';
 experimentName = 'modulate';
 saveDir = fullfile(dropboxBaseDir,'BLNK_analysis',projectName,experimentName,'FitData');
+
+% Combined-phase fit file keeps existing name; separate-phase file adds 'phaseSeparate'
 fitFilePath = fullfile(saveDir, 'fourierFitResultsSession3.mat');
+sepFitFilePath = fullfile(saveDir, 'fourierFitResultsSession3_phaseSeparate.mat');
 
-recomputeFits = false; % Set to true to force recalculation
+recomputeFits = true; % Set to true to force recalculation
 
-if exist(fitFilePath, 'file') && ~recomputeFits
-    fprintf('Loading existing Fourier fits from:\n  %s\n', fitFilePath);
-    loadedData = load(fitFilePath, 'fourierFitResults', 'subjects');
-    fourierFitResults = loadedData.fourierFitResults;
+if ~exist(saveDir, 'dir')
+    mkdir(saveDir);
+end
+
+if exist(fitFilePath, 'file') && exist(sepFitFilePath, 'file') && ~recomputeFits
+    fprintf('Loading existing combined Fourier fits from:\n  %s\n', fitFilePath);
+    loadedCombined = load(fitFilePath, 'fourierFitResults', 'subjects');
+    fourierFitResults = loadedCombined.fourierFitResults;
+
+    fprintf('Loading existing phase-separate results from:\n  %s\n', sepFitFilePath);
+    loadedSep = load(sepFitFilePath, 'avgResults_phaseSeparate', 'subjects');
+    avgResults_phaseSeparate = loadedSep.avgResults_phaseSeparate;
 else
-    fprintf('Computing Fourier fits and saving to:\n  %s\n', fitFilePath);
+    fprintf('Computing Fourier fits and saving to:\n  %s\n  %s\n', fitFilePath, sepFitFilePath);
     results = cell(1, length(subjects));
     for ss = 1:length(subjects)
         % To check the results for each subject, set makePlotFlag to true, and
@@ -52,27 +62,25 @@ else
         %}
     end
 
-    % Get the across-subject average results
-    avgResults = acrossSubjectAverage(results);
-
-    % Plot the across-subject average responses
-    plotAvgResponses(avgResults,...
-        'directionColors',directionColors)
-
-    % Get the individual subject fourier fits
-    fourierFitResults = obtainFourierResults(results);
-
-    % Plot a summary of the Fourier fits
-    plotSummaryPolar(fourierFitResults,...
-        'directionColors',directionColors,...
-        'directionLineColors',directionLineColors,...
-        'directionPhaseFlip',directionPhaseFlip);
-
-    if ~exist(saveDir, 'dir')
-        mkdir(saveDir);
-    end
+    % 1) Phase-combined Fourier fits (used for polar and individual-variation plots)
+    fourierFitResults = obtainFourierResults(results, 'separatePhases', false);
     save(fitFilePath, 'fourierFitResults', 'subjects');
+
+    % 2) Phase-separate across-subject averages (used for separate-phase time-course plots)
+    avgResults_phaseSeparate = acrossSubjectAverage(results, 'separatePhases', true);
+    save(sepFitFilePath, 'avgResults_phaseSeparate', 'subjects');
 end
+
+% Plot across-subject time-course responses with phases on separate subplot rows
+plotAvgResponses(avgResults_phaseSeparate, ...
+    'directionColors', directionColors, ...
+    'plotPhasesSeparately', true);
+
+% Plot a summary of the phase-combined Fourier fits
+plotSummaryPolar(fourierFitResults,...
+    'directionColors',directionColors,...
+    'directionLineColors',directionLineColors,...
+    'directionPhaseFlip',directionPhaseFlip);
 
 % Plot correlated individual variation in photoreceptor responses
 plotIndividVariation(fourierFitResults,...

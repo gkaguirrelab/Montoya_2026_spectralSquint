@@ -72,14 +72,12 @@ function figHandle = plotSinusoidalChromaticityTrajectory(modResult, visible, mo
     hMin = plot(modNeg_chromaticity_xy(1), modNeg_chromaticity_xy(2), 'o', ...
         'MarkerEdgeColor', 'w', 'MarkerFaceColor', 'g', 'LineWidth', 2, 'MarkerSize', 10);
 
-    % Add text to give the xy chromaticity values
-    text(bg_chromaticity_xy(1), bg_chromaticity_xy(2) + 0.1, sprintf('[%2.2f, %2.2f]', bg_chromaticity_xy(1:2)));
-
     % Labels
+    bgLegendStr = sprintf('Background [%2.2f, %2.2f]', bg_chromaticity_xy(1:2));
     xlabel('x chromaticity');
     ylabel('y chromaticity');
     title(sprintf('Luminance %2.1f cd/m^2', bg_photopicLuminanceCdM2_Y));
-    legend([hTraj, hBg, hMax, hMin], {'Sinusoidal trajectory', 'Background', 'Max (+1)', 'Min (-1)'}, ...
+    legend([hTraj, hBg, hMax, hMin], {'Sinusoidal trajectory', bgLegendStr, 'Max (+1)', 'Min (-1)'}, ...
         'Location', 'best');
     axis square
     hold off
