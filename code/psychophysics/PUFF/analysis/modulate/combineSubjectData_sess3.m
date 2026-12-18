@@ -1,3 +1,4 @@
+recomputeFits = false; % Set to true to force recalculation
 rng(0); % same seed so the numbers come out the same every time
 % Define the list of subjects.
 subjects = {'BLNK_1001','BLNK_1002','BLNK_1005','BLNK_1006','BLNK_1008',...
@@ -26,7 +27,6 @@ saveDir = fullfile(dropboxBaseDir,'BLNK_analysis',projectName,experimentName,'Fi
 fitFilePath = fullfile(saveDir, 'fourierFitResultsSession3.mat');
 sepFitFilePath = fullfile(saveDir, 'fourierFitResultsSession3_phaseSeparate.mat');
 
-recomputeFits = true; % Set to true to force recalculation
 
 if ~exist(saveDir, 'dir')
     mkdir(saveDir);
@@ -91,3 +91,115 @@ plotIndividVariation(fourierFitResults,...
 PlotIndividualVarOneDir(fourierFitResults, ...
     'directionLabel', directionLabels{2}, ...
     'contrastLabel', contrastLabels{1});
+
+%%%%%%%%%%%%%%%%%%%%%%%%%
+%% STATISTICAL SUMMARY %%
+%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Define stimulus temporal frequency in cycles per minute (CPM)
+temporalFreqCPM = 1;
+frequencyHz = temporalFreqCPM / 60;
+
+% Conditions present in this dataset
+condNames = directionLabels; % {'S', 'LminusM'}
+contrastNames = contrastLabels; % {'Max'}
+
+summaryData = struct();
+
+fprintf('\n========================================================================================\n');
+fprintf('                  MODULATION DATA SUMMARY (S & LminusM | Freq: %.1f cpm)              \n', temporalFreqCPM);
+fprintf('========================================================================================\n');
+fprintf('%-12s | %-8s | %3s | %-10s | %-10s | %-9s | %-8s | %-10s\n', ...
+    'Direction', 'Contrast', 'N', 'Mean Amp', 'Amp SEM', 'Phase', 'Lead/Lag', 'Time (s)');
+fprintf('----------------------------------------------------------------------------------------\n');
+
+for dd = 1:length(condNames)
+    dirName = condNames{dd};
+    if ~isfield(fourierFitResults, dirName)
+        warning('Direction "%s" not found in fourierFitResults. Skipping.', dirName);
+        continue;
+    end
+
+    for cc = 1:length(contrastNames)
+        cName = contrastNames{cc};
+        if ~isfield(fourierFitResults.(dirName), cName)
+            warning('Contrast "%s" not found under "%s". Skipping.', cName, dirName);
+            continue;
+        end
+
+        % Extract raw subject vectors directly from fourierFitResults
+        amps = fourierFitResults.(dirName).(cName).amplitude(:);
+        phasesFit = fourierFitResults.(dirName).(cName).phase(:);
+
+        % Convert subject polar coordinates to Cartesian (X, Y)
+        [x, y] = pol2cart(phasesFit, amps);
+
+        % Compute Cartesian group means
+        meanX = mean(x, 'omitnan');
+        meanY = mean(y, 'omitnan');
+
+        % Convert group center back to polar form (group amplitude & phase)
+        [meanPhase, meanAmp] = cart2pol(meanX, meanY);
+
+        % Calculate vector-based SEM across subjects
+        nSubs = sum(~isnan(x) & ~isnan(y));
+        semX = std(x, 'omitnan') / sqrt(nSubs);
+        semY = std(y, 'omitnan') / sqrt(nSubs);
+        ampSEM = sqrt(semX^2 + semY^2);
+
+        % Signed amplitude based on cosine of group phase
+        signedAmp = meanAmp * sign(cos(meanPhase));
+
+        % Phase in degrees, lead/lag status, and time shift in seconds
+        [phaseDeg, leadLagStatus, timeSec] = computePhaseMetrics(meanPhase, frequencyHz);
+
+        % Store in summary structure
+        summaryData.(dirName).(cName).nSubjects = nSubs;
+        summaryData.(dirName).(cName).amplitude = meanAmp;
+        summaryData.(dirName).(cName).signedAmplitude = signedAmp;
+        summaryData.(dirName).(cName).amplitudeSEM = ampSEM;
+        summaryData.(dirName).(cName).phase = meanPhase; % Radians [-pi, pi]
+        summaryData.(dirName).(cName).phaseDeg = phaseDeg;
+        summaryData.(dirName).(cName).leadLag = leadLagStatus;
+        summaryData.(dirName).(cName).timeShiftSec = timeSec;
+
+        fprintf('%-12s | %-8s | %3d | %10.4f | %10.4f | %7.1f°  | %-8s | %8.4fs\n', ...
+            dirName, cName, nSubs, meanAmp, ampSEM, phaseDeg, leadLagStatus, timeSec);
+    end
+end
+fprintf('========================================================================================\n\n');
+
+% Plot across-subject time-course responses with phases on separate subplot rows
+plotAvgResponses(avgResults_phaseSeparate, ...
+    'directionColors', directionColors, ...
+    'plotPhasesSeparately', true);
+
+% Plot a summary of the phase-combined Fourier fits
+plotSummaryPolar(fourierFitResults,...
+    'directionColors',directionColors,...
+    'directionLineColors',directionLineColors,...
+    'directionPhaseFlip',directionPhaseFlip);
+
+% Plot correlated individual variation in photoreceptor responses
+plotIndividVariation(fourierFitResults,...
+    'dirSets',{directionLabels([1,2])},...
+    'contrastLabel',contrastLabels{1});
+
+% Plot individual variation for L-M 
+PlotIndividualVarOneDir(fourierFitResults, ...
+    'directionLabel', directionLabels{2}, ...
+    'contrastLabel', contrastLabels{1});
+
+function [deg, status, sec] = computePhaseMetrics(p, frequencyHz)
+    % Converts phase angle in radians to degrees, determines lead/lag relative to 0,
+    % and calculates the absolute time shift in seconds.
+    deg = rad2deg(p);
+    if p > 0
+        status = 'Lag';   % Positive phase angle corresponds to response lag
+    elseif p < 0
+        status = 'Lead';  % Negative phase angle corresponds to response lead
+    else
+        status = 'None';
+    end
+    sec = abs(p) / (2 * pi * frequencyHz);
+end
